@@ -1,12 +1,12 @@
 # Community Board Scraper Reference
 
-Status as of **November 2026**. The per-board counts below drift; the live truth is `https://nycciviccalendar.com/api/health` (status `live`, `carried-over`, `estimated` per board). The single scraper file `lib/scrapers/community-boards.js` handles all 59 community boards across 5 boroughs. Each board has a `type` that selects its scraping strategy.
+Status as of **December 2026**. The per-board counts below drift; the live truth is `https://nycciviccalendar.com/api/health` (status `live`, `carried-over`, `estimated` per board). The single scraper file `lib/scrapers/community-boards.js` handles all 59 community boards across 5 boroughs. Each board has a `type` that selects its scraping strategy.
 
 ## Scraper Types
 
 | Type | Strategy |
 |---|---|
-| `cb1m-rest` / `cb5-rest` / `cb6brooklyn-api` / `cb8m-rest` / `cbbronx` / `queenscb3` | Tribe Events REST API — `{site}/wp-json/tribe/events/v1/events` |
+| `cb1m-rest` / `cb5-rest` / `cb6brooklyn-api` / `cbbronx` / `queenscb3` | Tribe Events REST API — `{site}/wp-json/tribe/events/v1/events` |
 | `cbmanhattan` / `cbbrooklyn` | Tribe Events HTML — monthly URL pagination (a month with no events 404s; harmless) |
 | `cbsix` / `nyc-gov-cb3` | Custom HTML scraper (h3/p structure) |
 | `mcb7-bundle` | React/Vite JS bundle — fetch HTML, extract bundle URL, regex JSON objects |
@@ -19,13 +19,13 @@ Status as of **November 2026**. The per-board counts below drift; the live truth
 | `queens-cb7-static` / `bronx-cb4-calendar` / `bronx-cb9-calendar` | Dedicated parsers for specific nyc.gov page formats |
 | `nyc-gov` / `nyc-gov-cb1` / `nyc-gov-si` | Generic nyc.gov scraper — falls back to pattern when no data |
 | `tribe-rest` | Generic events-API reader (`scrapeTribeREST`): Manhattan CB2/CB4/CB10, Brooklyn CB7/CB10/CB17. Board config needs `api` (site base URL) |
-| `mcb7-gcal` / `cb12m-ics` / `cb2brooklyn-gcal` / `cb5brooklyn-gcal` | Calendar feeds via `scrapeGCalICS()`, which also accepts a full https:// ICS URL (Manhattan CB12's `cb12m.org/api/calendar`) |
+| `mcb7-gcal` / `cb8m-gcal` / `cb12m-ics` / `cb2brooklyn-gcal` / `cb5brooklyn-gcal` | Calendar feeds via `scrapeGCalICS()`, which also accepts a full https:// ICS URL (Manhattan CB12's `cb12m.org/api/calendar`) |
 | `pattern` | No fetch — board has no calendar page; goes straight to the pattern fallback. `url` should still point at a live page (it's the event link) |
 
 **Fallback mechanism:** If any scraper returns fewer than 2 meetings, a recurring pattern generator kicks in using hardcoded weekday/nth schedules. These are displayed in the UI with a red `*` marker.
 
 **Shared helpers in `community-boards.js`:**
-- `scrapeGCalICS(calIds, boardId, borough, boardUrl, titleFilter?, titleExclude?)` — fetches and parses ICS feeds; accepts plain IDs, `@group.calendar` addresses, or workspace emails
+- `scrapeGCalICS(calIds, boardId, borough, boardUrl, titleFilter?, titleExclude?, defaultLocation?, titleStrip?)` — fetches and parses ICS feeds; accepts plain IDs, `@group.calendar` addresses, or workspace emails. `titleStrip` removes a pattern from titles (Manhattan CB8's " - December 2026" suffix)
 - `HOLIDAY_RE` — regex for filtering GCal feeds that mix holidays with meetings
 - `parseCSVRow(line)` — RFC 4180 CSV parser
 - `titleCaseCommittee(str)` / `isPDFCommitteeHeader(line)` — PDF parsing helpers
@@ -46,7 +46,7 @@ Status as of **November 2026**. The per-board counts below drift; the live truth
 | **CB5** | **Midtown** | `cb5-rest` | **`cb5.org` — Cloudflare bot protection 403s every scripted request, even from residential IPs** | **⚠️ pattern only** |
 | CB6 | Murray Hill, Gramercy, Stuyvesant Town | `cbsix` | `cbsix.org` HTML | ✅ |
 | CB7 | Upper West Side, Lincoln Square | `mcb7-bundle` | `mcb7.org` Vite/React JS bundle | ✅ 36 events |
-| CB8 | Upper East Side, Roosevelt Island | `cb8m-rest` | `cb8m.com` Tribe REST; Cloudflare challenges GitHub Actions IPs, so it falls back to the `cb8m-relay` Worker (`workers/cb8m-relay`, East Coast Durable Object) | ✅ 27 events |
+| CB8 | Upper East Side, Roosevelt Island | `cb8m-gcal` | Google Calendar `cb8m.com_6ne2nb48p7d1idufik9f7sgvb8@group.calendar.google.com` (the site's "Subscribe" link; site rebuilt Nov 2026, WordPress API gone). No relay needed | ✅ 59 meetings |
 | CB9 | Morningside Heights, Hamilton Heights | `cb9m-gcal` | Google Calendar + pattern fallback | 🔶 GCal often empty |
 | CB10 | Central Harlem | `cbmanhattan` | `cbmanhattan.cityofnewyork.us` Tribe HTML | ✅ |
 | **CB11** | **East Harlem** | `cb11m` | **Airtable embed — auth blocked** | **⚠️ pattern only** |
@@ -90,7 +90,7 @@ Status as of **November 2026**. The per-board counts below drift; the live truth
 | CB5 | Ridgewood, Glendale, Maspeth, Middle Village | `queens-cb5-js` | Custom JS `calEvents` `/assets/queenscb5/js/calendar_events.js` | ✅ 10 meetings |
 | CB6 | Forest Hills, Rego Park | `queens-cb6-gcal` | GCal `queenscb6secretary@gmail.com` | ✅ 7 meetings |
 | CB7 | Flushing, Whitestone, College Point | `queens-cb7-static` | nyc.gov static meetings page | 🔶 1 date only; pattern fills rest |
-| CB8 | Fresh Meadows, Briarwood, Jamaica Hills | `queens-cb8-pdf` | Annual schedule memo PDF | ✅ full board dates |
+| CB8 | Fresh Meadows, Briarwood, Jamaica Hills | `queens-cb8-pdf` | Annual schedule memo PDF; newest `YYYY-Board-Meeting-Date.pdf` linked from the calendar page | 🔶 2026 dates end Dec 9; 2027 file not posted yet (Dec 2026) |
 | **CB9** | **Richmond Hill, Woodhaven, Ozone Park** | `nyc-gov-queens` | **nyc.gov empty page** | **⚠️ pattern only** |
 | **CB10** | **Howard Beach, Ozone Park, South Ozone Park** | `pattern` | **nyc.gov calendar page removed; agendas archive only** | **⚠️ pattern only** |
 | CB11 | Bayside, Douglaston, Little Neck | `nyc-gov-queens` | nyc.gov `<li>` date list | ✅ full board dates |
@@ -148,6 +148,7 @@ Each monthly maintenance run checks three `estimated` boards for a new feed. Pic
 
 | Month | Boards checked | Result |
 |---|---|---|
+| Dec 2026 | Bronx CB2, Queens CB4, Brooklyn CB12 | No switch. Bronx CB2: `calendar-events.js` updated Sep 23 but its last date is Sep 26, 2026. Queens CB4: CSV unchanged since Jun 3, last date Jun 3, 2026. Brooklyn CB12: has a `calEvents` file at `/assets/brooklyncb12/js/pages/calendar-events.js`, but it was last updated Mar 2025 (dates 2022–2025); if it is refreshed it could be read like BK CB4/18 |
 | Nov 2026 | Queens CB3, Brooklyn CB11, Queens CB14 | Queens CB3: feed fine, host captcha blocks scraper (owner action). Brooklyn CB11: Tribe API exists but has nothing beyond the posted notices; not switched. Queens CB14: date parser fixed for "8th"-style dates (0 → 1 real) |
 
 ## Maintenance Notes
@@ -156,10 +157,10 @@ Each monthly maintenance run checks three `estimated` boards for a new feed. Pic
 - **Calendar feeds expand repeating events** (`lib/ics-reader.js`), so a board that enters committees as recurring events yields six months of dates.
 - **Dry run:** `npm run scrape:dry` scrapes everything and writes to `./scrape-output/` without touching the live data.
 
-- **Bronx CB2**: Has a JS `calEvents` file at `/assets/bronxcb2/js/calendar-events.js` that was last updated April 2026. When they update it, switching from `nyc-gov-bronx` to a `bronx-cb2-js` type (same pattern as BK CB4/18) would unlock the data.
-- **Queens CB4 CSV**: Updated monthly by the board; check `/assets/queenscb4/data/queenscb4-calendar.csv` each month.
+- **Bronx CB2**: Has a JS `calEvents` file at `/assets/bronxcb2/js/calendar-events.js`, last updated Sep 2026 with nothing after Sep 26, 2026. When they update it, switching from `nyc-gov-bronx` to a `bronx-cb2-js` type (same pattern as BK CB4/18) would unlock the data.
+- **Queens CB4 CSV**: Meant to be updated monthly by the board (no update since Jun 2026); check `/assets/queenscb4/data/queenscb4-calendar.csv` each month.
 - **Brooklyn CB8 GCal**: The board posts meetings on a rolling basis (not far in advance). Calendar should be checked; if consistently empty, fallback is the 2nd Thursday schedule.
 - **Staten Island**: All three boards publish grid-format PDF calendars that are not text-extractable. PDF parsing is not feasible; manual schedule entry would be needed.
-- **Relay for bot-blocked sites**: `workers/cb8m-relay` is a standalone Worker whose fetch runs inside a Durable Object created with `locationHint: "enam"`. Some sites' Cloudflare bot checks challenge Workers running in West Coast colos (where GitHub runners land) but not East Coast ones. A Pages Function doesn't work for this, because it runs near the caller. To reuse it for another board, add an upstream URL. Doesn't help CB5 (blocked everywhere).
+- **Relay for bot-blocked sites**: `workers/cb8m-relay` is a standalone Worker whose fetch runs inside a Durable Object created with `locationHint: "enam"`. Some sites' Cloudflare bot checks challenge Workers running in West Coast colos (where GitHub runners land) but not East Coast ones. A Pages Function doesn't work for this, because it runs near the caller. To reuse it for another board, add an upstream URL. Doesn't help CB5 (blocked everywhere). Unused since Dec 2026 (Manhattan CB8 moved to a Google Calendar).
 - **pdf-parse v2 API**: Uses `new PDFParse({ url })` — takes a URL directly, no buffer fetch needed. Dependency: `npm install pdf-parse`.
 - **GCal holiday filtering**: Use `HOLIDAY_RE` as `titleExclude` in `scrapeGCalICS()` for GCals that mix board meetings with US holidays (e.g., CB9 Manhattan).

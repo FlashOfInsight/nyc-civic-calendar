@@ -1,6 +1,15 @@
 # NYC Civic Calendar — Bug Tracker
 
-Last reviewed: November 15, 2026
+Last reviewed: December 1, 2026
+
+## Fixed (December 1, 2026) — monthly maintenance
+
+- ~~Manhattan CB8 on carried-over data since Nov 21~~ — The board rebuilt cb8m.com (now `cb8m.com`, no `www`); the WordPress events API is gone, so the scraper got the new site's HTML instead of JSON. Now reads the board's public Google Calendar (`cb8m.com_6ne2nb48p7d1idufik9f7sgvb8@group.calendar.google.com`, from the site's "Subscribe" link) with `scrapeGCalICS`. The month suffix in titles ("Street Life Committee - December 2026") is removed. Google isn't behind Cloudflare, so the `cb8m-relay` Worker is no longer used. Manhattan CB8 0 real (9 carried over) → 59 real meetings through May 2027.
+- ~~Brooklyn Borough President showed no events since Nov 18~~ — The events page stopped carrying its events as structured data. Now reads the site's events API (`/wp-json/tribe/events/v1/events`). Announcements without a time are still skipped. 0 → 2 upcoming events.
+- Staten Island Borough President "empty": not broken. Its Tockify calendar (`siusa`) has nothing posted after Nov 19.
+- Queens CB8: the scraper now picks the newest `YYYY-Board-Meeting-Date.pdf` linked from the board's calendar page, so next year's schedule is picked up without a code change. The 2027 file isn't posted yet (the page still links only the 2026 one), so the "no dates after Dec 9" notice stays until the board posts it.
+- MTA: added January–March 2027 (committees Jan 25 / Feb 22 / Mar 22, board Jan 27 / Feb 24 / Mar 24) from mta.info. The site still blocks scripted requests; the page was read with a web-reader tool.
+- December check: the 2027 NYS political calendar could not be found (elections.ny.gov blocks scripted requests; search finds only 2024–2026). Brooklyn CB1's `Press-Release-2026-2027.pdf` runs to mid-2027; nothing to do yet.
 
 ## Fixed (November 15, 2026) — monthly maintenance
 
@@ -126,7 +135,7 @@ Three precincts (46th, 50th, 52nd) had conflicting schedule info.
 ### 13. Hand-maintained data
 - `lib/data/mta-schedule.json` — add each new set of MTA dates (the site blocks scrapers). The health check emails 30 days before it runs out.
 - `lib/data/political-calendar-2026.js` — the Elections tab is the 2026 NYS calendar; a 2027 calendar is a new file plus a year switch.
-- Brooklyn CB1 and Queens CB8 read annual schedule PDFs with the year in the URL (`Press-Release-2026-2027.pdf`, `2026-Board-Meeting-Date.pdf`). When those run dry the health check flags the board as dark.
+- Brooklyn CB1 reads an annual schedule PDF with the year in the URL (`Press-Release-2026-2027.pdf`). When it runs dry the health check flags the board. Queens CB8 finds its newest `YYYY-Board-Meeting-Date.pdf` on its calendar page (since December 2026), so it only needs attention if the board renames the file.
 
 ### 16. Queens CB3 blocked by a captcha on some requests
 `queenscb3.cityofnewyork.us` (SiteGround) answers some scripted requests with HTTP 202 and a redirect to `/.well-known/sgcaptcha/`. The events API itself is fine and lists monthly meetings through June 2027. When a run gets through, the real dates are kept for 21 days (carry-over), so the board only drops to estimated dates if it is blocked for three weeks straight. Not worked around on purpose (no bot-check evasion).
@@ -140,5 +149,5 @@ The Landmarks Preservation Commission meets most Tuesdays, but its page lists on
 If a source's last real data included a meeting that is later cancelled, and the source then stops responding, that meeting is kept for up to 21 days (carry-over can't see the cancellation). Inherent to keeping data through an outage.
 
 ### 27. Things that depend on one person's accounts
-- `workers/cb8m-relay` (Manhattan CB8) is deployed by hand from the owner's Mac with `wrangler`; nothing redeploys it.
+- `workers/cb8m-relay` was deployed by hand from the owner's Mac with `wrangler`. Since December 2026 nothing uses it (Manhattan CB8 now reads a Google Calendar); it can be kept for another bot-blocked board or deleted.
 - The failure and health emails use a Gmail app password (`SMTP_PASSWORD`); if it is revoked, alerts stop without notice. `/api/health?brief` returns 503 when the daily run has stopped, but nothing outside GitHub watches it (an uptime monitor was considered and deferred, November 2026).

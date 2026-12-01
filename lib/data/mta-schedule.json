@@ -1,6 +1,6 @@
 {
   "description": "MTA Board and Committee meeting schedule. Source: mta.info/transparency/board-and-committee-meetings",
-  "lastVerified": "2026-11-15",
+  "lastVerified": "2026-12-01",
   "notes": {
     "format": "Each entry has committeeDay and boardDay. Single-day months have both on the same date.",
     "location": "MTA Board Room, 2 Broadway, 20th Floor, New York, NY",
@@ -19,6 +19,11 @@
       { "month": 10, "committeeDay": 26, "boardDay": 28 },
       { "month": 11, "committeeDay": 16, "boardDay": 18 },
       { "month": 12, "committeeDay": 14, "boardDay": 16 }
+    ],
+    "2027": [
+      { "month": 1, "committeeDay": 25, "boardDay": 27 },
+      { "month": 2, "committeeDay": 22, "boardDay": 24 },
+      { "month": 3, "committeeDay": 22, "boardDay": 24 }
     ]
   }
 }
