@@ -1,6 +1,22 @@
 # NYC Civic Calendar — Bug Tracker
 
-Last reviewed: November 15, 2026
+Last reviewed: January 1, 2027
+
+## Fixed (January 1, 2027) — monthly maintenance
+
+- ~~Manhattan CB8 on estimated dates since Nov 20, 2026~~ — cb8m.com moved off WordPress to a new site; `www.cb8m.com/wp-json/...` 301s to `cb8m.com`, which answers every path with its app's HTML, and the `cb8m-relay` Worker passes that same HTML through. Now reads the board's public Google Calendar (the site's Subscribe link): 0 → 61 real meetings, matching the site's own meeting list. The relay is no longer used.
+- ~~Bronx CB10 on estimated dates since Nov 19, 2026~~ — The January agenda is `agendas/2027/Agenda-2027.pdf` (no month in the name; the link text says "January 2027 Agenda"), date lines dropped the weekday, and the full-board heading is now mixed case and split by a page break. All three handled; the venue on the line after each date is used when given (City Island church, Bartow Ave, virtual). 0 → 8 real meetings.
+- ~~Brooklyn CB15 on estimated dates~~ — The board posted its next meeting as "Tuesday, January 26, 2026" (meaning 2027). When the stated weekday only fits the following year, that year is used. 0 → 1 real meeting (the only one posted).
+- ~~Brooklyn CB16 full board at "76:30"~~ — The page runs the year into the time ("January 25, 20276:30 p.m."); a time may no longer start mid-number.
+- ~~Brooklyn CB1 about to run dry~~ — The 2027–2028 press release and a 2027 committee forecast were posted in a new folder (`/pdf/2027/`). The scraper now takes the newest PDFs linked from the calendar page and reads the committee forecast too. Full board meetings moved to Borinquen Plaza Senior Center, 80 Seigel Street. 3 → 57 real meetings.
+- ~~Comptroller "meetings" were menu dates~~ — The scraper read every date on the page, so report and press-release dates from the site menu were listed as Investment Advisory Committee meetings, and when it found fewer than three it made up meetings on the 15th every other month (not marked as estimated). It now reads only the page's upcoming-meetings table, which is empty right now, so the Comptroller correctly shows nothing. The row format is inferred from the table's column headings; check the output the next time the office posts meetings.
+- ~~Queens Borough President: year guessed wrong around New Year~~ — Dates without a year always got the current year, so on Jan 1 "December 29" became next December (and in December, "January 20" would have become a past date). It now takes the year that puts the date nearest today. Nothing upcoming is posted.
+- Bronx CB2 switched to its `calendar-events.js` data file (monthly upgrade check): 0 → 7 real meetings.
+- Bronx and Staten Island Borough Presidents: not broken. The Bronx calendar's newest event is May 2026; Staten Island's Tockify calendar holds four events, the last on Nov 19, 2026.
+- Queens CB8's schedule PDF is now also found from the calendar page's link (newest `YYYY-Board-Meeting-Date.pdf`), so the 2027 memo is picked up wherever it is posted. Not posted yet.
+- Not broken, nothing posted yet: Bronx CB4 (page still shows November 2026), Bronx CB9 (December 2026 only), Queens CB8 (no 2027 memo; the 2026 one was dated Dec 10, 2025), Queens CB13 (calendar ends Dec 14, 2026; it enters each meeting a few days ahead).
+- MTA: added January–March 2027 from mta.info (`lastVerified` 2027-01-01).
+- Elections: a 2027 NYS political calendar exists (`elections.ny.gov/system/files/documents/2026/12/2027-political calendar quad-fold.pdf`), but elections.ny.gov answers every scripted request with 403, so its dates could not be read and verified. Still pinned to 2026.
 
 ## Fixed (November 15, 2026) — monthly maintenance
 
@@ -125,8 +141,8 @@ Three precincts (46th, 50th, 52nd) had conflicting schedule info.
 
 ### 13. Hand-maintained data
 - `lib/data/mta-schedule.json` — add each new set of MTA dates (the site blocks scrapers). The health check emails 30 days before it runs out.
-- `lib/data/political-calendar-2026.js` — the Elections tab is the 2026 NYS calendar; a 2027 calendar is a new file plus a year switch.
-- Brooklyn CB1 and Queens CB8 read annual schedule PDFs with the year in the URL (`Press-Release-2026-2027.pdf`, `2026-Board-Meeting-Date.pdf`). When those run dry the health check flags the board as dark.
+- `lib/data/political-calendar-2026.js` — the Elections tab is the 2026 NYS calendar; a 2027 calendar is a new file plus a year switch. The 2027 PDF is published (Dec 2026) but elections.ny.gov blocks scripted downloads; it has to be entered by hand.
+- Brooklyn CB1 and Queens CB8 read annual schedule PDFs with the year in the name (`Press-Release-2027-2028.pdf`, `2026-Board-Meeting-Date.pdf`). Both now pick the newest one linked from the board's calendar page, so a new year only needs attention if the board changes the file naming. When they run dry the health check flags the board as dark.
 
 ### 16. Queens CB3 blocked by a captcha on some requests
 `queenscb3.cityofnewyork.us` (SiteGround) answers some scripted requests with HTTP 202 and a redirect to `/.well-known/sgcaptcha/`. The events API itself is fine and lists monthly meetings through June 2027. When a run gets through, the real dates are kept for 21 days (carry-over), so the board only drops to estimated dates if it is blocked for three weeks straight. Not worked around on purpose (no bot-check evasion).
@@ -140,5 +156,5 @@ The Landmarks Preservation Commission meets most Tuesdays, but its page lists on
 If a source's last real data included a meeting that is later cancelled, and the source then stops responding, that meeting is kept for up to 21 days (carry-over can't see the cancellation). Inherent to keeping data through an outage.
 
 ### 27. Things that depend on one person's accounts
-- `workers/cb8m-relay` (Manhattan CB8) is deployed by hand from the owner's Mac with `wrangler`; nothing redeploys it.
+- `workers/cb8m-relay` (Manhattan CB8) is deployed by hand from the owner's Mac with `wrangler`; nothing redeploys it. Unused since January 2027 (CB8 now reads its Google Calendar).
 - The failure and health emails use a Gmail app password (`SMTP_PASSWORD`); if it is revoked, alerts stop without notice. `/api/health?brief` returns 503 when the daily run has stopped, but nothing outside GitHub watches it (an uptime monitor was considered and deferred, November 2026).
